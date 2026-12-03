@@ -1,0 +1,1 @@
+(function(){'use strict';angular.module('eduTrack').controller('ProfileController',function(Api,Session){var vm=this;vm.session=Session;vm.loading=true;Api.profile().then(function(data){vm.user=data;}).catch(function(e){vm.error=Api.error(e);}).finally(function(){vm.loading=false;});});})();

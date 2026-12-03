@@ -1,0 +1,6 @@
+(function(){'use strict';angular.module('eduTrack').controller('AuthController',function($location,Api,Session,Notice){
+var vm=this;vm.form={designation:'Student'};vm.today=new Date();vm.busy=false;vm.error='';vm.showPassword=false;
+function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+vm.login=function(form){if(form.$invalid||vm.busy)return;vm.error='';vm.busy=true;Api.login({email:vm.form.email,password:vm.form.password}).then(function(data){Session.save(data);Notice.show('Welcome back, '+data.user.name+'!');$location.path('/dashboard').search({}).replace();}).catch(function(e){vm.error=Api.error(e);}).finally(function(){vm.busy=false;});};
+vm.register=function(form){if(form.$invalid||vm.busy)return;vm.error='';var dob=vm.form.dateOfBirth;if(!dob||localDate(dob)>=localDate(vm.today)){vm.error='Date of birth must be in the past.';return;}if(vm.form.password!==vm.form.confirm){vm.error='Passwords do not match.';return;}vm.busy=true;Api.register({name:vm.form.name,dateOfBirth:localDate(dob),designation:vm.form.designation,email:vm.form.email,password:vm.form.password}).then(function(){Notice.show('Account created. Sign in to continue.');$location.path('/login').search({}).replace();}).catch(function(e){vm.error=Api.error(e);}).finally(function(){vm.busy=false;});};
+});})();

@@ -1,0 +1,10 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const api = path.resolve(root, '../EduTrack.ADONET.API');
+if (!fs.existsSync(path.join(api, 'EduTrack.ADONET.API.csproj'))) throw new Error('Place FrontEnd next to the EduTrack.ADONET.API project directory.');
+const output = path.join(api, 'wwwroot', 'edutrack');
+fs.mkdirSync(path.join(output, 'vendor'), {recursive:true});
+fs.cpSync(path.join(root, 'src'), output, {recursive:true});
+for (const pkg of ['angular','angular-route']) fs.copyFileSync(path.join(root,'node_modules',pkg,pkg+'.min.js'),path.join(output,'vendor',pkg+'.min.js'));
+console.log('Frontend copied to '+output+' (existing wwwroot files outside edutrack preserved).');

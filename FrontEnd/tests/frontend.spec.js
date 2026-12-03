@@ -1,0 +1,23 @@
+/* global angular, describe, beforeEach, afterEach, it, expect, jasmine, inject */
+describe('EduTrack Api and JWT interceptor',function(){
+  var api,session,http,root,location;
+  beforeEach(function(){sessionStorage.removeItem('edutrack.session.v1');});
+  beforeEach(angular.mock.module('eduTrack',function($provide){$provide.value('$route',{routes:{},current:null});}));
+  beforeEach(inject(function(Api,Session,$httpBackend,$rootScope,$location,$templateCache){api=Api;session=Session;http=$httpBackend;root=$rootScope;location=$location;['login','register','dashboard','courses','resources','profile'].forEach(function(name){$templateCache.put('views/'+name+'.html','<div></div>');});location.path('/login');}));
+  afterEach(function(){http.verifyNoOutstandingExpectation();http.verifyNoOutstandingRequest();session.clear();});
+  it('returns courses from a successful authenticated API request',function(){session.save({token:'demo-token',user:{name:'Test',designation:'Teacher'}});var result;http.expectGET('/api/courses',function(headers){return headers.Authorization==='Bearer demo-token';}).respond(200,[{courseId:1,courseName:'C#'}]);api.courses().then(function(data){result=data;});http.flush();expect(result[0].courseName).toBe('C#');});
+  it('returns a useful error after an API failure',function(){var error;http.expectPOST('/api/auth/login',{email:'test@example.com',password:'wrong'}).respond(401,{message:'Invalid email or password.'});api.login({email:'test@example.com',password:'wrong'}).catch(function(e){error=api.error(e);});http.flush();expect(error).toBe('Invalid email or password.');});
+  it('passes the selected course filter to the REST API',function(){var result;http.expectGET('/api/resources?courseId=3').respond(200,[{resourceId:9,courseId:3}]);api.resources(3).then(function(data){result=data;});http.flush();expect(result[0].courseId).toBe(3);});
+});
+describe('CoursesController role behavior',function(){
+  var controller,root,session,api,notice,compile,template;
+  beforeEach(function(){sessionStorage.removeItem('edutrack.session.v1');});
+  beforeEach(angular.mock.module('eduTrack',function($provide){$provide.value('$route',{routes:{},current:null});}));
+  beforeEach(inject(function($controller,$rootScope,Session,$q,$compile,$templateCache,$location){controller=$controller;root=$rootScope;session=Session;compile=$compile;['login','register','dashboard','courses','resources','profile'].forEach(function(name){$templateCache.put('views/'+name+'.html','<div></div>');});$location.path('/login');api={courses:jasmine.createSpy().and.callFake(function(){return $q.resolve([{courseId:1,courseName:'C#',description:'Basics',categoryId:1,categoryName:'Programming',teacherName:'Teacher'}]);}),categories:jasmine.createSpy().and.callFake(function(){return $q.resolve([{categoryId:1,categoryName:'Programming'}]);}),createCourse:jasmine.createSpy().and.callFake(function(){return $q.resolve({courseId:2});}),error:function(e){return e.data.message;}};notice={show:jasmine.createSpy()};var xhr=new XMLHttpRequest();xhr.open('GET','/base/src/views/courses.html',false);xhr.send();if(xhr.status!==200)throw new Error('Could not load course view');template=xhr.responseText;}));
+  afterEach(function(){session.clear();});
+  function setup(role){session.user={name:'Test user',designation:role};var scope=root.$new();scope.vm=controller('CoursesController',{Api:api,Session:session,Notice:notice});var view=compile('<div>'+template+'</div>')(scope);scope.$digest();return {vm:scope.vm,view:view,scope:scope};}
+  function buttons(view){return Array.from(view[0].querySelectorAll('button')).map(function(b){return b.textContent.trim();});}
+  it('shows create, edit and delete controls for teachers',function(){var c=setup('Teacher');expect(buttons(c.view)).toContain('+ Add course');expect(buttons(c.view)).toContain('Edit');expect(buttons(c.view)).toContain('Delete');c.scope.$destroy();});
+  it('hides write controls for students and blocks opening the editor',function(){var c=setup('Student');expect(buttons(c.view)).not.toContain('+ Add course');expect(buttons(c.view)).not.toContain('Edit');expect(buttons(c.view)).not.toContain('Delete');c.vm.edit();expect(c.vm.editor).toBeUndefined();c.scope.$destroy();});
+  it('creates a course with a normalized request body',function(){var c=setup('Teacher');c.vm.edit();Object.assign(c.vm.editor,{courseName:' C# Advanced ',description:' New course ',categoryId:1});c.vm.save({$invalid:false});c.scope.$digest();expect(api.createCourse).toHaveBeenCalledWith({courseName:'C# Advanced',description:'New course',categoryId:1});expect(c.vm.editor).toBeNull();c.scope.$destroy();});
+});

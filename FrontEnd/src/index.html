@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" ng-app="eduTrack" ng-csp="no-unsafe-eval">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142a46"><title>EduTrack | Learning workspace</title><link rel="stylesheet" href="styles/site.css"></head>
+<body ng-controller="ShellController as shell" ng-cloak>
+<a class="skip" href="#main-content" ng-click="$event.preventDefault(); shell.focusMain()">Skip to content</a>
+<div class="shell" ng-class="{'signed-in':shell.session.user}">
+<aside class="sidebar" ng-if="shell.session.user" ng-class="{'open':shell.menuOpen}">
+  <a class="brand" href="#/dashboard" ng-click="shell.menuOpen=false"><span class="logo">E<span>.</span></span><span>EduTrack<small>LEARNING WORKSPACE</small></span></a>
+  <div class="nav-label">WORKSPACE</div>
+  <nav aria-label="Main navigation"><a ng-repeat="item in shell.links" ng-href="#{{item.path}}" ng-class="{active:shell.active(item.path)}" ng-click="shell.menuOpen=false"><span class="nav-icon" aria-hidden="true">{{item.icon}}</span>{{item.label}}</a></nav>
+  <div class="side-bottom"><div class="side-note"><span class="dot"></span> ADO.NET edition<small>Connected learning, made simple.</small></div><button class="logout" ng-click="shell.logout()">↪ &nbsp; Sign out</button></div>
+</aside>
+<div class="workspace">
+<header class="topbar" ng-if="shell.session.user"><div class="top-left"><button class="icon-button mobile-menu" ng-click="shell.menuOpen=!shell.menuOpen" aria-label="Toggle navigation" ng-attr-aria-expanded="{{shell.menuOpen}}">☰</button><span class="eyebrow">YOUR LEARNING SPACE</span></div><a class="identity" href="#/profile"><span class="avatar">{{shell.session.user.name.slice(0,1).toUpperCase()}}</span><span><strong>{{shell.session.user.name}}</strong><small>{{shell.session.user.designation}}</small></span></a></header>
+<main id="main-content" tabindex="-1" ng-class="{'page':shell.session.user}" ng-view></main>
+</div></div>
+<div class="toast" role="status" ng-if="shell.notice.message" ng-class="shell.notice.kind"><span>{{shell.notice.message}}</span><button aria-label="Dismiss notification" ng-click="shell.notice.clear()">×</button></div>
+<script src="vendor/angular.min.js"></script><script src="vendor/angular-route.min.js"></script>
+<script src="app/app.js"></script><script src="services/session.js"></script><script src="services/api.js"></script><script src="interceptors/jwt.js"></script><script src="controllers/shell.js"></script><script src="controllers/auth.js"></script><script src="controllers/dashboard.js"></script><script src="controllers/courses.js"></script><script src="controllers/resources.js"></script><script src="controllers/profile.js"></script>
+</body></html>
